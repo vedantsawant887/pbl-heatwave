@@ -13,26 +13,41 @@ import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.web.client.ResourceAccessException;
 import org.springframework.web.client.RestClientException;
+import org.springframework.web.client.RestClientResponseException;
 import org.springframework.web.client.RestTemplate;
 import org.springframework.web.util.UriComponentsBuilder;
 
 import java.math.BigDecimal;
 import java.net.URI;
+import java.time.Duration;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 
 @Service
 public class WeatherService {
 
     private static final Logger log = LoggerFactory.getLogger(WeatherService.class);
+    private static final Duration CACHE_TTL = Duration.ofMinutes(10);
+    private static final int MAX_CACHE_ENTRIES = 100;
 
     private final RestTemplate restTemplate;
     private final RecommendationService recommendationService;
     private final ObjectMapper objectMapper;
+    private final Map<String, CachedForecast> forecastCache = new ConcurrentHashMap<>();
+
+    private record CachedForecast(JsonNode payload, Instant fetchedAt) {
+        boolean isFresh() {
+            return Instant.now().isBefore(fetchedAt.plus(CACHE_TTL));
+        }
+    }
 
     @Value("${weather.api.base-url:https://api.open-meteo.com/v1/forecast}")
     private String weatherApiBaseUrl;
@@ -44,35 +59,103 @@ public class WeatherService {
     }
 
     /**
-     * Fetches raw JSON forecast tree from Open-Meteo.
+     * Fetches raw JSON forecast tree from Open-Meteo, using a short-lived cache
+     * to avoid redundant calls and provide stale fallback on transient outages.
      */
     public JsonNode fetchForecastData(BigDecimal latitude, BigDecimal longitude) {
-        try {
-            URI uri = UriComponentsBuilder.fromHttpUrl(weatherApiBaseUrl)
-                    .queryParam("latitude", latitude)
-                    .queryParam("longitude", longitude)
-                    .queryParam("current", "temperature_2m,relative_humidity_2m,apparent_temperature,is_day,precipitation,weather_code,wind_speed_10m,uv_index")
-                    .queryParam("hourly", "temperature_2m,apparent_temperature,relative_humidity_2m,uv_index,precipitation_probability,weather_code")
-                    .queryParam("daily", "temperature_2m_max,temperature_2m_min,apparent_temperature_max,uv_index_max,sunrise,sunset,precipitation_probability_max,weather_code")
-                    .queryParam("timezone", "auto")
-                    .queryParam("forecast_days", 7)
-                    .build()
-                    .toUri();
+        String cacheKey = buildCacheKey(latitude, longitude);
+        CachedForecast cached = forecastCache.get(cacheKey);
+        if (cached != null && cached.isFresh()) {
+            return cached.payload();
+        }
 
-            log.info("Fetching forecast from Open-Meteo: {}", uri);
-            String rawJson = restTemplate.getForObject(uri, String.class);
-            if (rawJson == null || rawJson.isBlank()) {
-                throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE, "Open-Meteo weather service returned an empty response.");
+        URI uri = UriComponentsBuilder.fromUriString(weatherApiBaseUrl)
+                .queryParam("latitude", latitude)
+                .queryParam("longitude", longitude)
+                .queryParam("current", "temperature_2m,relative_humidity_2m,apparent_temperature,is_day,precipitation,weather_code,wind_speed_10m,uv_index")
+                .queryParam("hourly", "temperature_2m,apparent_temperature,relative_humidity_2m,uv_index,precipitation_probability,weather_code")
+                .queryParam("daily", "temperature_2m_max,temperature_2m_min,apparent_temperature_max,uv_index_max,sunrise,sunset,precipitation_probability_max,weather_code")
+                .queryParam("timezone", "auto")
+                .queryParam("forecast_days", 7)
+                .build()
+                .toUri();
+
+        int maxAttempts = 2;
+        for (int attempt = 1; attempt <= maxAttempts; attempt++) {
+            try {
+                log.info("Fetching forecast from Open-Meteo (attempt {}/{}): {}", attempt, maxAttempts, uri);
+                String rawJson = restTemplate.getForObject(uri, String.class);
+                if (rawJson == null || rawJson.isBlank()) {
+                    throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE, "Open-Meteo weather service returned an empty response.");
+                }
+                JsonNode parsed = objectMapper.readTree(rawJson);
+                if (forecastCache.size() >= MAX_CACHE_ENTRIES) {
+                    forecastCache.clear();
+                }
+                forecastCache.put(cacheKey, new CachedForecast(parsed, Instant.now()));
+                return parsed;
+            } catch (RestClientException ex) {
+                logUpstreamFailure(ex, uri, attempt, maxAttempts);
+                if (isRetryable(ex) && attempt < maxAttempts) {
+                    sleepBeforeRetry();
+                    continue;
+                }
+                return returnCachedOrThrow(cached, cacheKey, ex);
+            } catch (ApiException ex) {
+                throw ex;
+            } catch (Exception ex) {
+                log.error("Error parsing weather forecast JSON from {}: {}", uri, ex.getMessage(), ex);
+                throw new ApiException(HttpStatus.INTERNAL_SERVER_ERROR,
+                        "An error occurred while processing meteorological forecast data.");
             }
-            return objectMapper.readTree(rawJson);
-        } catch (RestClientException ex) {
-            log.error("Failed to fetch weather data from Open-Meteo", ex);
-            throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE,
-                    "Live weather service is currently unreachable. Please check your connection or try again later.");
-        } catch (Exception ex) {
-            log.error("Error parsing weather forecast JSON", ex);
-            throw new ApiException(HttpStatus.INTERNAL_SERVER_ERROR,
-                    "An error occurred while processing meteorological forecast data.");
+        }
+
+        return returnCachedOrThrow(cached, cacheKey, null);
+    }
+
+    private static boolean isRetryable(RestClientException ex) {
+        if (ex instanceof ResourceAccessException) {
+            return true;
+        }
+        if (ex instanceof RestClientResponseException respEx) {
+            return respEx.getStatusCode().is5xxServerError();
+        }
+        return false;
+    }
+
+    private void logUpstreamFailure(RestClientException ex, URI uri, int attempt, int maxAttempts) {
+        if (ex instanceof RestClientResponseException respEx) {
+            log.error("Open-Meteo HTTP error (attempt {}/{}) for {}: status={} body={}",
+                    attempt, maxAttempts, uri, respEx.getStatusCode(), respEx.getResponseBodyAsString(), respEx);
+        } else if (ex instanceof ResourceAccessException accessEx) {
+            Throwable rootCause = accessEx.getMostSpecificCause();
+            log.error("Open-Meteo connection/timeout error (attempt {}/{}) for {}: {} - {}",
+                    attempt, maxAttempts, uri, rootCause.getClass().getSimpleName(), rootCause.getMessage(), accessEx);
+        } else {
+            log.error("Failed to fetch weather data from Open-Meteo (attempt {}/{}) for {}: {} - {}",
+                    attempt, maxAttempts, uri, ex.getClass().getSimpleName(), ex.getMessage(), ex);
+        }
+    }
+
+    private JsonNode returnCachedOrThrow(CachedForecast cached, String cacheKey, RestClientException ex) {
+        if (cached != null) {
+            String reason = ex != null ? ex.getMessage() : "unknown error";
+            log.warn("Serving stale cached forecast for {} after upstream failure: {}", cacheKey, reason);
+            return cached.payload();
+        }
+        throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE,
+                "Live weather service is currently unreachable. Please check your connection or try again later.");
+    }
+
+    private static String buildCacheKey(BigDecimal latitude, BigDecimal longitude) {
+        return latitude.stripTrailingZeros().toPlainString() + "," + longitude.stripTrailingZeros().toPlainString();
+    }
+
+    private static void sleepBeforeRetry() {
+        try {
+            Thread.sleep(500);
+        } catch (InterruptedException ie) {
+            Thread.currentThread().interrupt();
         }
     }
 

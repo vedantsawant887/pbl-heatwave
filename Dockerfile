@@ -23,4 +23,4 @@ USER appuser
 
 EXPOSE 8080
 
-ENTRYPOINT ["java", "-Xmx350m", "-Xms256m", "-jar", "app.jar"]
+ENTRYPOINT ["java", "-Xmx350m", "-Xms256m", "-Djava.net.preferIPv4Stack=true", "-jar", "app.jar"]
