@@ -10,7 +10,6 @@ import org.springframework.stereotype.Repository;
 
 import java.sql.Date;
 import java.sql.PreparedStatement;
-import java.sql.Statement;
 import java.sql.Time;
 import java.sql.Timestamp;
 import java.time.LocalDateTime;
@@ -77,7 +76,7 @@ public class PlannerRepository {
         KeyHolder keyHolder = new GeneratedKeyHolder();
 
         jdbcTemplate.update(connection -> {
-            PreparedStatement ps = connection.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS);
+            PreparedStatement ps = connection.prepareStatement(sql, new String[]{"plan_id"});
             ps.setLong(1, entry.getUserId());
             ps.setString(2, entry.getActivity());
             ps.setDate(3, Date.valueOf(entry.getPlanDate()));
