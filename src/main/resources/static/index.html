@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Heatwave Safety Information System</title>
+    <link rel="stylesheet" href="css/styles.css">
+    <style>
+        .splash-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            text-align: center;
+            gap: 1.25rem;
+        }
+    </style>
+</head>
+<body>
+    <div class="splash-container">
+        <div class="brand-icon" style="width: 54px; height: 54px;">
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="12" cy="12" r="5"></circle>
+                <line x1="12" y1="1" x2="12" y2="3"></line>
+                <line x1="12" y1="21" x2="12" y2="23"></line>
+                <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+                <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+                <line x1="1" y1="12" x2="3" y2="12"></line>
+                <line x1="21" y1="12" x2="23" y2="12"></line>
+                <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+                <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+            </svg>
+        </div>
+        <h1 style="font-size: 1.35rem; font-weight: 700;">Heatwave Safety Information System</h1>
+        <div class="loading-spinner"></div>
+        <p style="font-size: 0.875rem; color: var(--text-muted);">Verifying session credentials...</p>
+    </div>
+
+    <script src="js/api.js"></script>
+    <script>
+        document.addEventListener("DOMContentLoaded", async () => {
+            try {
+                const res = await api.get("/api/auth/me");
+                if (res && res.authenticated) {
+                    window.location.replace("dashboard.html");
+                } else {
+                    window.location.replace("login.html");
+                }
+            } catch (e) {
+                console.warn("Auth check failed, redirecting to login:", e);
+                window.location.replace("login.html");
+            }
+        });
+    </script>
+</body>
+</html>

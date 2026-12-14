@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sign In / Register — Heatwave Safety Information System</title>
+    <link rel="stylesheet" href="css/styles.css">
+</head>
+<body class="auth-page">
+    <div class="auth-card">
+        <div class="auth-header">
+            <div class="auth-brand">
+                <div class="brand-icon">
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <circle cx="12" cy="12" r="5"></circle>
+                        <line x1="12" y1="1" x2="12" y2="3"></line>
+                        <line x1="12" y1="21" x2="12" y2="23"></line>
+                        <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+                        <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+                        <line x1="1" y1="12" x2="3" y2="12"></line>
+                        <line x1="21" y1="12" x2="23" y2="12"></line>
+                        <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+                        <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+                    </svg>
+                </div>
+                <h1 style="font-size: 1.25rem;">Heatwave Safety</h1>
+            </div>
+            <p id="authSubtitle" style="font-size: 0.875rem;">Access your personalized heat advisory and activity planner</p>
+        </div>
+
+        <div class="auth-tabs" role="tablist">
+            <button id="tabLogin" class="auth-tab-btn active" role="tab" aria-selected="true">Sign In</button>
+            <button id="tabRegister" class="auth-tab-btn" role="tab" aria-selected="false">Create Account</button>
+        </div>
+
+        <div id="authAlertContainer"></div>
+
+        <!-- LOGIN FORM -->
+        <form id="formLogin" novalidate>
+            <div class="form-group">
+                <label for="loginEmail" class="form-label">Email Address</label>
+                <input type="email" id="loginEmail" class="form-input" placeholder="name@example.com" required autocomplete="email">
+            </div>
+
+            <div class="form-group">
+                <label for="loginPassword" class="form-label">Password</label>
+                <div class="password-input-group">
+                    <input type="password" id="loginPassword" class="form-input" placeholder="Enter your password" required autocomplete="current-password">
+                    <button type="button" class="password-toggle-btn" data-target="loginPassword">Show</button>
+                </div>
+            </div>
+
+            <button type="submit" id="btnLoginSubmit" class="btn btn-primary" style="width: 100%; margin-top: 0.75rem;">
+                <span class="btn-text">Sign In</span>
+                <span class="btn-spinner" style="display: none;"><span class="loading-spinner"></span></span>
+            </button>
+        </form>
+
+        <!-- REGISTER FORM -->
+        <form id="formRegister" style="display: none;" novalidate>
+            <div class="form-group">
+                <label for="regFullName" class="form-label">Full Name</label>
+                <input type="text" id="regFullName" class="form-input" placeholder="John Doe" required autocomplete="name">
+            </div>
+
+            <div class="form-group">
+                <label for="regEmail" class="form-label">Email Address</label>
+                <input type="email" id="regEmail" class="form-input" placeholder="name@example.com" required autocomplete="email">
+            </div>
+
+            <div class="form-group">
+                <label for="regPassword" class="form-label">Password</label>
+                <div class="password-input-group">
+                    <input type="password" id="regPassword" class="form-input" placeholder="Min. 6 characters" required autocomplete="new-password">
+                    <button type="button" class="password-toggle-btn" data-target="regPassword">Show</button>
+                </div>
+                <span class="form-help">Must be at least 6 characters long</span>
+            </div>
+
+            <div class="form-group">
+                <label for="regCitySelect" class="form-label">Preferred Location</label>
+                <select id="regCitySelect" class="form-select" required></select>
+                <span class="form-help">Provides default weather conditions and heat risk advisories</span>
+            </div>
+
+            <button type="submit" id="btnRegisterSubmit" class="btn btn-primary" style="width: 100%; margin-top: 0.75rem;">
+                <span class="btn-text">Create Account</span>
+                <span class="btn-spinner" style="display: none;"><span class="loading-spinner"></span></span>
+            </button>
+        </form>
+    </div>
+
+    <script src="js/api.js"></script>
+    <script src="js/auth.js"></script>
+</body>
+</html>

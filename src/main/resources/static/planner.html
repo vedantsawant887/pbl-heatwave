@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Activity Planner — Heatwave Safety Information System</title>
+    <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+    <div class="app-wrapper">
+        <!-- SIDEBAR -->
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <div class="brand-icon">
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <circle cx="12" cy="12" r="5"></circle>
+                        <line x1="12" y1="1" x2="12" y2="3"></line>
+                        <line x1="12" y1="21" x2="12" y2="23"></line>
+                        <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+                        <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+                        <line x1="1" y1="12" x2="3" y2="12"></line>
+                        <line x1="21" y1="12" x2="23" y2="12"></line>
+                        <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+                        <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+                    </svg>
+                </div>
+                <div>
+                    <div class="brand-title">Heatwave Safety</div>
+                    <div class="brand-subtitle">Information System</div>
+                </div>
+            </div>
+
+            <nav class="sidebar-nav">
+                <a href="dashboard.html" class="nav-link">
+                    <svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"></rect><rect x="14" y="3" width="7" height="7"></rect><rect x="14" y="14" width="7" height="7"></rect><rect x="3" y="14" width="7" height="7"></rect></svg>
+                    <span>Dashboard</span>
+                </a>
+                <a href="planner.html" class="nav-link active">
+                    <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
+                    <span>Activity Planner</span>
+                </a>
+                <a href="profile.html" class="nav-link">
+                    <svg viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
+                    <span>User Profile</span>
+                </a>
+            </nav>
+
+            <div class="sidebar-footer">
+                <div class="user-snippet">
+                    <span id="sidebarUserName" class="user-snippet-name">Loading user...</span>
+                    <span id="sidebarUserCity" class="user-snippet-city">...</span>
+                </div>
+                <button id="btnLogout" class="btn-logout" title="Sign Out">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+                        <polyline points="16 17 21 12 16 7"></polyline>
+                        <line x1="21" y1="12" x2="9" y2="12"></line>
+                    </svg>
+                </button>
+            </div>
+        </aside>
+
+        <!-- MAIN CONTENT -->
+        <main class="main-content">
+            <header class="top-navbar">
+                <div class="top-navbar-title">
+                    <button id="btnMobileMenu" class="mobile-menu-btn" aria-label="Toggle menu">☰</button>
+                    <h2>Weather-Aware Activity Planner</h2>
+                </div>
+                <div class="top-navbar-meta">
+                    <div class="location-badge">
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path>
+                            <circle cx="12" cy="10" r="3"></circle>
+                        </svg>
+                        <span id="navCityBadge">Loading...</span>
+                    </div>
+                </div>
+            </header>
+
+            <div class="page-body">
+                <div id="plannerAlertContainer"></div>
+
+                <div class="planner-layout">
+                    <!-- LEFT COLUMN: PLANNING CRITERIA FORM -->
+                    <div class="card" style="height: fit-content;">
+                        <div class="card-header">
+                            <h3 class="card-title">Plan an Outdoor Routine</h3>
+                        </div>
+                        <p style="font-size: 0.85rem; margin-bottom: 1.25rem;">
+                            The engine evaluates meteorological conditions across the 7-day forecast to recommend optimal contiguous hourly windows.
+                        </p>
+
+                        <form id="formPlannerQuery" novalidate>
+                            <div class="form-group">
+                                <label for="planDate" class="form-label">Activity Date</label>
+                                <input type="date" id="planDate" class="form-input" required>
+                                <span class="form-help">Supported: Next 7 forecast days</span>
+                            </div>
+
+                            <div class="form-group">
+                                <label for="planActivity" class="form-label">Activity Type</label>
+                                <select id="planActivity" class="form-select" required>
+                                    <option value="Walking">Walking (Light exertion)</option>
+                                    <option value="Running" selected>Running (High exertion)</option>
+                                    <option value="Cycling">Cycling (Moderate exertion)</option>
+                                    <option value="Outdoor sports">Outdoor sports (High exertion)</option>
+                                    <option value="Outdoor work">Outdoor work (High exertion)</option>
+                                    <option value="Commuting">Commuting (Light exertion)</option>
+                                </select>
+                            </div>
+
+                            <div class="form-group">
+                                <label for="planDuration" class="form-label">Planned Duration</label>
+                                <select id="planDuration" class="form-select" required>
+                                    <option value="1">1 Hour</option>
+                                    <option value="2">2 Hours</option>
+                                    <option value="3">3 Hours</option>
+                                </select>
+                            </div>
+
+                            <button type="submit" id="btnFindSlots" class="btn btn-primary" style="width: 100%; margin-top: 0.5rem;">
+                                <span class="btn-text">Find Recommended Windows</span>
+                                <span class="btn-spinner" style="display: none;"><span class="loading-spinner"></span></span>
+                            </button>
+                        </form>
+                    </div>
+
+                    <!-- RIGHT COLUMN: SUGGESTED SLOTS SECTION -->
+                    <div>
+                        <div class="card">
+                            <div class="card-header">
+                                <h3 class="card-title">
+                                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color: var(--primary);">
+                                        <circle cx="12" cy="12" r="10"></circle>
+                                        <polyline points="12 6 12 12 16 14"></polyline>
+                                    </svg>
+                                    Recommended Time Windows
+                                </h3>
+                                <span id="suggestionStatusText" style="font-size: 0.825rem; color: var(--text-muted);">Select criteria and generate options</span>
+                            </div>
+
+                            <div id="suggestionsContainer">
+                                <div class="empty-state">
+                                    <svg class="empty-state-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                                        <circle cx="12" cy="12" r="10"></circle>
+                                        <path d="M12 6v6l4 2"></path>
+                                    </svg>
+                                    <div class="empty-state-title">No suggestions generated yet</div>
+                                    <div class="empty-state-text">Choose your preferred date, activity and duration on the left, then click "Find Recommended Windows".</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- SAVED PLANS SECTION -->
+                <div class="saved-plans-container">
+                    <div class="card">
+                        <div class="card-header">
+                            <h3 class="card-title">
+                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color: #10b981;">
+                                    <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path>
+                                    <polyline points="17 21 17 13 7 13 7 21"></polyline>
+                                    <polyline points="7 3 7 8 15 8"></polyline>
+                                </svg>
+                                My Saved Activity Plans
+                            </h3>
+                            <button id="btnRefreshPlans" class="btn btn-secondary btn-sm" title="Refresh saved plans">Refresh</button>
+                        </div>
+
+                        <div id="savedPlansContainer">
+                            <div class="loading-state">
+                                <div class="loading-spinner"></div>
+                                <span>Loading saved plans from database...</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script src="js/api.js"></script>
+    <script src="js/planner.js"></script>
+</body>
+</html>
